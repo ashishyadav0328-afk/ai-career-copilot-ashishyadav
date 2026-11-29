@@ -1,10 +1,8 @@
 export default async function handler(req, res) {
-  // Only allow POST requests from our frontend
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Read the secret key stored in Vercel Environment Variables
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel settings" });
@@ -16,7 +14,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "No prompt received" });
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
 
     const response = await fetch(geminiUrl, {
       method: "POST",
