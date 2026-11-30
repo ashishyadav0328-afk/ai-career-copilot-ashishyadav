@@ -4,36 +4,34 @@ async function callGeminiWithFallback(apiKey, prompt) {
   let lastError = "Gemini API error";
 
   for (const model of MODELS) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-      const response = await fetch(geminiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 2048
-          }
-        })
-      });
+    const response = await fetch(geminiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 1536
+        }
+      })
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (response.ok) {
-        return { ok: true, data };
-      }
-
-      lastError = data.error?.message || `HTTP ${response.status}`;
-
-      // Retry briefly on 503 (high demand) or 429 (rate limit), otherwise switch model
-      if ((response.status === 503 || response.status === 429) && attempt === 1) {
-        await new Promise((r) => setTimeout(r, 1500));
-        continue;
-      }
-      break;
+    if (response.ok) {
+      return { ok: true, data };
     }
+
+    lastError = data.error?.message || `HTTP ${response.status}`;
+
+    // Brief pause before trying the fallback model on 503/429
+    if (response.status === 503 || response.status === 429) {
+      await new Promise((r) => setTimeout(r, 500));
+      continue;
+    }
+    break;
   }
 
   return { ok: false, error: lastError };
